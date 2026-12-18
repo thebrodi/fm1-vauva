@@ -807,6 +807,15 @@ static __attribute__((noinline)) void track_insert(track_t *t, int32_t *b, uint3
 /* one block of the whole mix (shared with hostsim.c): events -> each part (with its modulation matrix)
  * -> dist -> INSERT -> SLICER -> level / pan / sends -> buses -> master; out: stereo Q15 */
 static void events_block(uint32_t n);                    /* seq.c */
+#if FELUCCA_VAUVA
+/* VAUVA (vauva_play.c): each part's level, Q15 (the bed's parts follow its fade and the timer's), and Vauva's own
+ * sounds (the noise, the heartbeat, the delta hum, the moments) into the dry mix and the reverb's send */
+static volatile int32_t vauva_pgain[NPART] = {32768, 32768, 32768, 32768};
+static void vauva_dsp_mix(int32_t *l, int32_t *r, int32_t *sd, int32_t *sv, uint32_t n);
+#define VAUVA_LVL(t, lvl) (((lvl) * vauva_pgain[(t) - trk]) >> 15)
+#else
+#define VAUVA_LVL(t, lvl) (lvl)
+#endif
 #if FELUCCA_CPU2
 static int32_t wet[CTL];                                 /* (the dry mix and the sends: mx[0], above) */
 #else
@@ -826,7 +835,7 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
 {
     int32_t *d = SPREAD_BUF(t);
     uint32_t i;
-    int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN], s = (t->p[P_SPRD] + 1) >> 1;
+    int32_t lvl = VAUVA_LVL(t, LEVEL_Q12[t->p[P_LEVEL] & 127]), pan = t->p[P_PAN], s = (t->p[P_SPRD] + 1) >> 1;
     int32_t pa = clamp(pan - s, -64, 63), pb = clamp(pan + s, -64, 63);
     int32_t gla = 4096 - (pa > 0 ? pa * 64 : 0), gra = 4096 + (pa < 0 ? pa * 64 : 0);
     int32_t glb = 4096 - (pb > 0 ? pb * 64 : 0), grb = 4096 + (pb < 0 ? pb * 64 : 0);
@@ -916,7 +925,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
     }
     if (!T_SPREAD(t)) {                                /* (the mix's values read after the calls: none is held over
                                                          * them, no spill in the loop: the ISR's cost as before 1.5) */
-        int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN];
+        int32_t lvl = VAUVA_LVL(t, LEVEL_Q12[t->p[P_LEVEL] & 127]), pan = t->p[P_PAN];
         int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0);
         int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak;
         int32_t xmax = c > d ? c : d;
@@ -1069,6 +1078,9 @@ static void mix_block(int32_t *out, uint32_t n)
 #endif
     if (perf)
         perf_pre(mix_l, mix_r, send_d, send_r, n);
+#if FELUCCA_VAUVA
+    vauva_dsp_mix(mix_l, mix_r, send_d, send_r, n);     /* VAUVA: its own sounds, in the room */
+#endif
     fx_buses(send_c, send_d, send_r, wet, n);
     if (hl.side)
         rev_side_mix(mix_l, mix_r, n);                  /* HALL: stereo */

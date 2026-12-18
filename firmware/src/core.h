@@ -6,6 +6,9 @@
  * engine (General MIDI map) on any part; the SAMPLE engine's PERC set is retired (drum_from_perc).
  * Sections: sizes, parameters, voices and engines, tracks and the song, system. */
 #include <stdint.h>
+#ifndef FELUCCA_VAUVA
+#define FELUCCA_VAUVA 1          /* VAUVA (VAUVA.md): its keys, panel, screen and sounds in place of Felucca's; 0 = Felucca */
+#endif
 
 /* ------------------------------------------------------------ sizes --- */
 #define NVOICE 8                 /* voices per part, and the budget shared by all parts */

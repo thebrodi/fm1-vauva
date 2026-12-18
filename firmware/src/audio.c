@@ -42,6 +42,9 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 {
     uint32_t i;
     mix_block(out, n);
+#if FELUCCA_VAUVA
+    vauva_gain_block(out, n);                           /* VAUVA: a sound change's dip (vauva_play.c) */
+#endif
 #if FELUCCA_UAC
     if (uac.feed)                                       /* the USB audio input: the same master output */
         uac_tap_q15(out, n);

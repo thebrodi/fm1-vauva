@@ -133,5 +133,12 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "console.c"
 #endif
 #include "keytouch.c"           /* 1.8 AFTERTOUCH: the keys' pressure (MPL-2.0, from fm1-base) */
+#if FELUCCA_VAUVA
+#include "vauva_ui.c"             /* VAUVA: the panel and the screen; main.c's loop calls these */
+#define ui_input vauva_input
+#define ui_leds vauva_leds
+#define ui_draw vauva_draw
+#define draw_splash vauva_splash
+#endif
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
 #include "main.c"

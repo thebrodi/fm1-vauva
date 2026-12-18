@@ -1372,6 +1372,9 @@ static int32_t click_beat_now(void)
 }
 
 /* everything that happens between two rendered blocks */
+#if FELUCCA_VAUVA
+#include "vauva_play.c"             /* VAUVA: the keys and the music (vauva_block, below) */
+#endif
 static void events_block(uint32_t n)
 {
     uint32_t i, pr, seq_n = n;
@@ -1447,7 +1450,11 @@ static void events_block(uint32_t n)
         t->armp = t->p[P_AMODE];
         t->aholdp = t->p[P_AHOLD];
     }
+#if FELUCCA_VAUVA
+    vauva_block(n);
+#else
     keyboard_block();
+#endif
     if (kt_seq != kt_done)
         kt_block();
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */

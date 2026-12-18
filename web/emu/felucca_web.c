@@ -167,6 +167,9 @@ static void lcd_init(void) {}
 #include "../../firmware/src/ui_menu.c"
 #include "../../firmware/src/ui_input.c"
 #include "../../firmware/src/ui_layer.c"
+#if FELUCCA_VAUVA
+#include "../../firmware/src/vauva_ui.c"
+#endif
 
 /* ------------------------------------------------------------ the flash --- */
 static uint32_t web_flash_writes;
@@ -250,6 +253,12 @@ static void cdc_task(void) {}
 #define usb_start() ((void)0)
 #define usb_retry(ms) ((void)(ms))
 #define usb_detach() ((void)0)
+#if FELUCCA_VAUVA                                 /* as felucca.c: VAUVA's panel and screen */
+#define ui_input vauva_input
+#define ui_leds vauva_leds
+#define ui_draw vauva_draw
+#define draw_splash vauva_splash
+#endif
 #include "../../firmware/src/master.c"
 #include "../../firmware/src/main.c"
 #undef usb_poll
